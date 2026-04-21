@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>TShirt Store Pro</title>
+
+<style>
+body {
+  margin:0;
+  background:#0a0a0a;
+  color:#fff;
+  font-family:Arial;
+}
+
+header {
+  background:#111;
+  padding:15px;
+  display:flex;
+  justify-content:space-between;
+}
+
+.grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:15px;
+  padding:20px;
+}
+
+.card {
+  background:#111;
+  border:1px solid #222;
+  border-radius:10px;
+  overflow:hidden;
+  cursor:pointer;
+}
+
+.card img {
+  width:100%;
+  height:200px;
+  object-fit:cover;
+}
+
+.price {
+  color:#AAFF00;
+}
+
+button {
+  padding:10px;
+  border:none;
+  cursor:pointer;
+}
+
+.primary { background:#AAFF00; }
+.danger { background:#ff4444; color:#fff; }
+
+.modal {
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.9);
+  display:none;
+  justify-content:center;
+  align-items:center;
+}
+
+.modal-box {
+  background:#111;
+  padding:20px;
+  width:320px;
+}
+
+input, select {
+  width:100%;
+  padding:8px;
+  margin:5px 0;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>👕 TShirt Store</h2>
+  <button onclick="openAdmin()">⚙️ Admin</button>
+</header>
+
+<div id="store" class="grid"></div>
+
+<!-- MODAL PRODUTO -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <h3 id="m-name"></h3>
+    <p id="m-price"></p>
+
+    <select id="m-size">
+      <option value="">Tamanho</option>
+      <option>P</option>
+      <option>M</option>
+      <option>G</option>
+      <option>GG</option>
+    </select>
+
+    <input id="m-client" placeholder="Seu nome">
+
+    <button class="primary" onclick="order()">Comprar</button>
+    <button onclick="closeModal()">Fechar</button>
+  </div>
+</div>
+
+<!-- ADMIN -->
+<div class="modal" id="admin">
+  <div class="modal-box">
+    <h3>Login Admin</h3>
+    <input id="user" placeholder="Usuário">
+    <input id="pass" type="password" placeholder="Senha">
+    <button onclick="login()">Entrar</button>
+  </div>
+</div>
+
+<!-- PAINEL -->
+<div class="modal" id="panel">
+  <div class="modal-box" style="width:600px">
+    <h3>Painel</h3>
+
+    <h4>Produtos</h4>
+    <div id="prod-list"></div>
+
+    <input id="p-name" placeholder="Nome">
+    <input id="p-price" placeholder="Preço">
+    <input id="p-img" placeholder="Imagem URL">
+
+    <button class="primary" onclick="addProduct()">Adicionar</button>
+
+    <h4>Pedidos</h4>
+    <div id="orders"></div>
+
+    <button onclick="closePanel()">Fechar</button>
+  </div>
+</div>
+
+<script>
+let products = JSON.parse(localStorage.getItem("products")) || [
+  {id:1,name:"Camiseta Preta",price:59,img:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600"},
+  {id:2,name:"Camiseta Branca",price:79,img:"https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=600"}
+];
+
+let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+let selected = null;
+
+function save() {
+  localStorage.setItem("products", JSON.stringify(products));
+  localStorage.setItem("orders", JSON.stringify(orders));
+}
+
+function render() {
+  const el = document.getElementById("store");
+  el.innerHTML = "";
+
+  products.forEach(p=>{
+    el.innerHTML += `
+      <div class="card" onclick="openProd(${p.id})">
+        <img src="${p.img}">
+        <div style="padding:10px">
+          <h3>${p.name}</h3>
+          <div class="price">R$ ${p.price}</div>
+        </div>
+      </div>
+    `;
+  });
+}
+
+function openProd(id) {
+  selected = products.find(p=>p.id==id);
+  document.getElementById("m-name").innerText = selected.name;
+  document.getElementById("m-price").innerText = "R$ "+selected.price;
+  document.getElementById("modal").style.display="flex";
+}
+
+function closeModal() {
+  document.getElementById("modal").style.display="none";
+}
+
+function order() {
+  const size = document.getElementById("m-size").value;
+  const name = document.getElementById("m-client").value;
+
+  if(!size || !name) return alert("Preencha");
+
+  const o = {name, size, product:selected.name, price:selected.price};
+  orders.unshift(o);
+  save();
+
+  const msg = `Pedido:
+${selected.name}
+Tam: ${size}
+Cliente: ${name}
+R$ ${selected.price}`;
+
+  window.open("https://wa.me/?text="+encodeURIComponent(msg));
+
+  closeModal();
+  renderOrders();
+}
+
+function openAdmin() {
+  document.getElementById("admin").style.display="flex";
+}
+
+function login() {
+  const u = document.getElementById("user").value;
+  const p = document.getElementById("pass").value;
+
+  if(u==="admin" && p==="1234"){
+    document.getElementById("admin").style.display="none";
+    document.getElementById("panel").style.display="flex";
+    renderAdmin();
+  } else alert("Erro");
+}
+
+function closePanel(){
+  document.getElementById("panel").style.display="none";
+}
+
+function addProduct() {
+  const name = document.getElementById("p-name").value;
+  const price = document.getElementById("p-price").value;
+  const img = document.getElementById("p-img").value;
+
+  const p = {id:Date.now(), name, price, img};
+  products.push(p);
+  save();
+  render();
+  renderAdmin();
+}
+
+function renderAdmin() {
+  const list = document.getElementById("prod-list");
+  list.innerHTML="";
+
+  products.forEach(p=>{
+    list.innerHTML += `
+      <div>
+        ${p.name} - R$ ${p.price}
+        <button onclick="delProd(${p.id})">X</button>
+      </div>
+    `;
+  });
+
+  renderOrders();
+}
+
+function delProd(id){
+  products = products.filter(p=>p.id!=id);
+  save();
+  render();
+  renderAdmin();
+}
+
+function renderOrders(){
+  const el = document.getElementById("orders");
+  el.innerHTML="";
+
+  orders.forEach(o=>{
+    el.innerHTML += `
+      <div>
+        ${o.product} | ${o.size} | ${o.name}
+      </div>
+    `;
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
